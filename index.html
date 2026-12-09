@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>四季的小秘密 · 春日来信</title>
+<style>
+:root{--pink:#e98da7;--ink:#76564b;--cream:#fff9ef;--green:#d9ead7}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(#eaf5ff,#fff7ec);color:var(--ink);font-family:system-ui,-apple-system,"PingFang SC",sans-serif}
+main{max-width:850px;margin:auto;padding:14px}
+header,.panel{background:#fffaf2dd;border:1px solid #f1d7bd;border-radius:20px;padding:13px;box-shadow:0 3px 12px #b98d6320}
+header{text-align:center;margin-bottom:10px}h1{margin:0;color:#b97973;font-size:25px}header p{margin:5px 0 0;font-size:13px}
+.stats{display:flex;justify-content:space-around;gap:8px;margin:10px 0}.stat{background:#fff;border-radius:14px;padding:8px 12px;text-align:center;flex:1;font-weight:700}.stat b{display:block;font-size:21px;color:#cf8194}
+.tools{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;margin:10px 0}
+button{border:0;border-radius:999px;background:#f4c4ce;color:#754f50;padding:10px 15px;font-size:15px;font-weight:700;box-shadow:0 2px 0 #df9eaa;cursor:pointer}
+button.secondary{background:#f5e4cd;box-shadow:0 2px 0 #dfc4a1}button:disabled{opacity:.45}
+.scene{background:#fff;border:4px solid #fff;border-radius:17px;overflow:auto;margin:10px 0;box-shadow:0 2px 9px #a8866530;position:relative;touch-action:pan-x pan-y}
+.scene img{display:block;width:100%;height:auto;max-width:none;user-select:none;-webkit-user-drag:none}
+.inner{position:relative;width:100%}.mark{position:absolute;border:3px solid #e85d83;border-radius:50%;width:7%;aspect-ratio:1;transform:translate(-50%,-50%);background:#ffec9c66;pointer-events:none;box-shadow:0 0 0 4px #fff8}
+.mark.hint{border-color:#e2a62d;animation:pulse .8s infinite alternate}
+@keyframes pulse{to{transform:translate(-50%,-50%) scale(1.25);background:#ffe17d99}}
+.label{font-weight:700;margin:12px 4px 4px}.message{text-align:center;padding:12px;background:#fff;border-radius:14px;margin:12px 0;min-height:48px}
+small{display:block;text-align:center;color:#987d70;margin:8px}
+</style></head><body><main>
+<header><h1>🌸 四季的小秘密</h1><p>第一关 · 春日来信　｜　仔细观察，找出两张图里的 5 处不同</p></header>
+<div class="stats"><div class="stat">已找到<b id="score">0 / 5</b></div><div class="stat">免费提示<b id="hints">3 / 3</b></div><div class="stat">缩放<b id="zoomLabel">100%</b></div></div>
+<div class="tools"><button class="secondary" id="minus">－</button><button class="secondary" id="plus">＋</button><button class="secondary" id="resetZoom">适应屏幕</button><button id="hint">💡 提示</button><button class="secondary" id="restart">重新开始</button></div>
+<div class="label">① 原图 A</div><div class="scene"><div class="inner" id="topWrap"><img id="topImg" alt="春日原图"></div></div>
+<div class="label">② 对比图 B</div><div class="scene"><div class="inner" id="bottomWrap"><img id="bottomImg" alt="春日对比图"></div></div>
+<div class="message" id="message">春风把五个小秘密藏进了花园里，找到它们吧！</div>
+<small>点击任意一张图中你认为不同的位置。放大后可在图片区域内滑动查看。</small>
+</main>
+<script>
+const topSrc = "assets/top.jpg", bottomSrc = "assets/bottom.jpg";
+document.getElementById('topImg').src=topSrc;document.getElementById('bottomImg').src=bottomSrc;
+const spots=[
+ {x:.151,y:.245,name:"树上的鸟窝"},
+ {x:.646,y:.145,name:"天空中的小鸟"},
+ {x:.578,y:.235,name:"飞舞的蝴蝶"},
+ {x:.728,y:.455,name:"小屋的门"},
+ {x:.925,y:.805,name:"花园里的浇水壶"}
+];
+let found=new Set(), hints=3, zoom=100, hintIndex=-1;
+const $=id=>document.getElementById(id);
+function update(){ $('score').textContent=found.size+' / 5';$('hints').textContent=hints+' / 3';$('zoomLabel').textContent=zoom+'%';$('hint').disabled=hints===0||found.size===5; }
+function renderMarks(){['topWrap','bottomWrap'].forEach(id=>{const w=$(id);w.querySelectorAll('.mark').forEach(e=>e.remove());spots.forEach((s,i)=>{if(found.has(i)||hintIndex===i){let m=document.createElement('i');m.className='mark'+(hintIndex===i&&!found.has(i)?' hint':'');m.style.left=(s.x*100)+'%';m.style.top=(s.y*100)+'%';w.appendChild(m)}});});}
+function setZoom(v){zoom=Math.max(100,Math.min(200,v));['topWrap','bottomWrap'].forEach(id=>{$(id).style.width=zoom+'%'});update();}
+function clickScene(ev){if(found.size===5)return;const w=ev.currentTarget.getBoundingClientRect();const x=(ev.clientX-w.left)/w.width,y=(ev.clientY-w.top)/w.height;let hit=-1;spots.forEach((s,i)=>{if(Math.hypot((x-s.x)*1.0,(y-s.y)*1.0)<.055)hit=i});if(hit>=0){if(!found.has(hit)){found.add(hit);hintIndex=-1;$('message').textContent='找到了：'+spots[hit].name+'！✨';if(found.size===5)$('message').textContent='🎉 太棒啦！春日花园的五个秘密都被你发现了！';renderMarks();update();}}else{$('message').textContent='这里暂时没有发现不同，再仔细看看～';}}
+$('topWrap').addEventListener('click',clickScene);$('bottomWrap').addEventListener('click',clickScene);
+$('plus').onclick=()=>setZoom(zoom+25);$('minus').onclick=()=>setZoom(zoom-25);$('resetZoom').onclick=()=>setZoom(100);
+$('hint').onclick=()=>{if(!hints||found.size===5)return;let i=spots.findIndex((s,j)=>!found.has(j));if(i>=0){hints--;hintIndex=i;$('message').textContent='提示：留意黄色闪烁圈附近的细节哦！';renderMarks();update();}};
+$('restart').onclick=()=>{found.clear();hints=3;hintIndex=-1;setZoom(100);$('message').textContent='重新开始！春风又把五个小秘密藏起来啦。';renderMarks();update();};
+update();
+</script></body></html>
